@@ -1,0 +1,42 @@
+GBIF seeks senior software data engineer (contractor)
+The GBIF Secretariat Engineering team is seeking applications for a remote contractor
+
+DEADLINE: 9 January 2026
+
+Slender inshore squid (Doryteuthis pleii) observed in Quintana Roo, Mexico by Francois Libert (CC BY-NC 4.0)
+The GBIF Secretariat is seeking a Senior Software Data Engineer to work remotely with our Engineering team. As a Data Engineer, you will be responsible for building, maintaining and expanding the shared data infrastructure that supports the GBIF data publication and ingestion platform. These systems include everything from data repositories and open data standards to scalable pipeline infrastructure and public-facing data services.
+
+This will be a fully remote contractor position, initially for twelve months, with potential travel to workshops or meetings with GBIF partners. This position will require regular visits to the GBIF Secretariat in Copenhagen, Denmark. A local candidate might opt to work partially on-site at the GBIF office in Copenhagen, Denmark. If desired, this can be discussed during the recruitment process.
+
+The contractor position is open to candidates able to overlap at least half of the working day with the GBIF Secretariat Engineering team (09:00–17:00 UTC+1).
+
+Application deadline: 9 January 2026, 23:59 CET (UTC+1)
+
+Responsibilities
+Build scalable data pipeline infrastructure, libraries and processes using Airflow, Spark (Java), Elasticsearch (or similar), K8S and PostgreSQL
+Implement new data pipelines to support evolving data standards and integration with genomic databases
+Improve the operational excellence of the data platform
+Implement and deploy backend services to extend the GBIF API services
+Participate in daily Scrum meetings with the Engineering team
+Skills and experience
+Five or more years of relevant industry experience
+Experience building scalable data pipelines using tools such as Airflow, Spark, Trino, etc.
+Working knowledge of Lucene-based search systems or similar, ideally Elasticsearch
+Advanced working knowledge of SQL, relational databases, query authoring and implementing custom functions
+Excellent Java skills and experience with one or more programming languages such as Python, Scala, Rust, Go or R
+Experience with column-oriented data storage formats such as Apache Parquet, ORC or Apache Arrow
+Excellent written and verbal English communication skills
+Strong software engineering practices, including Git, CI/CD, technical documentation, code review, automated testing and version control
+Experience working with Linux, including basic commands, file system structure, and diagnosing running programs, memory and storage usage
+Strong interpersonal and collaboration skills
+BS or MS degree, preferably in Computer Science or equivalent work experience
+Other desirable skills
+Experience automating the deployment and configuration management of distributed applications, preferably using K8S
+Experience with ClickHouse, DuckDB and HBase databases
+Experience working with geospatial frameworks and databases
+Experience with data lake frameworks, such as Apache Iceberg
+Experience in monitoring and diagnosing issues in distributed systems using tools like Grafana, Prometheus, and Kibana
+Knowledge of open-source distributed file systems and object storage, such as HDFS and MinIO
+Experience working with DNA barcoding data and related software frameworks
+Knowledge of taxonomic data or working with TDWG data standards
+Ability to communicate effectively in at least one language other than English

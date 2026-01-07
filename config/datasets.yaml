@@ -1,0 +1,13 @@
+datasets:
+  - dataset_key: 7aa3a91c-eafe-44f5-adfb-d48fca1a3db5
+    dwca_url: https://ipt.gbif.no/resource?r=algae_o
+    publisher: University of Oslo
+    label: Oslo Algae Collection
+  - dataset_key: 68a0650f-96ae-499c-8b2a-a4f92c01e4b3
+    dwca_url: https://ipt.gbif.no/archive.do?r=o_bryophytes
+    publisher: University of Oslo
+    label: Oslo Bryophyte Collection
+  - dataset_key: e4deab67-0998-4140-b573-0ba1f624eb3e
+    dwca_url: https://ipt.gbif.no/archive.do?r=o_fungi
+    publisher: University of Oslo
+    label: Oslo Fungi Collection

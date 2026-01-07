@@ -1,0 +1,159 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: gbif-postgres
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d
+    ports:
+      - "5432:5432"
+
+  minio:
+    image: minio/minio:RELEASE.2024-05-10T01-41-38Z
+    container_name: gbif-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio123
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+
+  minio-setup:
+    image: minio/mc:latest
+    container_name: gbif-minio-setup
+    depends_on:
+      - minio
+    entrypoint: >
+      /bin/sh -c "
+      until (/usr/bin/mc alias set local http://minio:9000 minio minio123); do
+        sleep 1;
+      done;
+      /usr/bin/mc mb --ignore-existing local/raw;
+      /usr/bin/mc mb --ignore-existing local/processed;
+      exit 0;
+      "
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.12.2
+    container_name: gbif-elasticsearch
+    environment:
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+    ports:
+      - "9200:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+
+  airflow-init:
+    build:
+      context: ./airflow
+      dockerfile: Dockerfile
+    image: gbif-airflow:latest
+    container_name: airflow-init
+    entrypoint: >
+      /bin/bash -c "
+      airflow db init &&
+      airflow users create -r Admin -u airflow -p airflow -f Airflow -l Admin -e admin@example.com &&
+      airflow connections delete minio_conn || true &&
+      airflow connections add minio_conn --conn-type aws --conn-login minio --conn-password minio123 --conn-extra '{\"host\": \"http://minio:9000\"}' &&
+      airflow connections delete postgres_default || true &&
+      airflow connections add 'postgres_default' --conn-uri 'postgresql+psycopg2://pipeline:pipeline@postgres:5432/pipeline' &&
+      airflow connections delete elasticsearch_default || true &&
+      airflow connections add 'elasticsearch_default' --conn-type http --conn-host elasticsearch --conn-port 9200
+      "
+    environment:
+      AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/airflow
+      AIRFLOW__CORE__FERNET_KEY: ""
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./spark-java/target:/opt/airflow/spark-jars
+      - ./config:/opt/airflow/config
+    depends_on:
+      - postgres
+
+  airflow-webserver:
+    image: gbif-airflow:latest
+    container_name: airflow-webserver
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - minio
+      - minio-setup
+      - elasticsearch
+      - airflow-init
+    environment:
+      AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/airflow
+      AIRFLOW__WEBSERVER__DEFAULT_UI_TIMEZONE: UTC
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__METRICS__STATSD_ON: "False"
+      AWS_ACCESS_KEY_ID: minio
+      AWS_SECRET_ACCESS_KEY: minio123
+      AWS_DEFAULT_REGION: us-east-1
+      AIRFLOW_VAR_S3_ENDPOINT: http://minio:9000
+      AIRFLOW_VAR_S3_BUCKET_RAW: raw
+      AIRFLOW_VAR_S3_BUCKET_PROCESSED: processed
+      DATABASE_URL: postgresql+psycopg2://pipeline:pipeline@postgres:5432/pipeline
+      ELASTICSEARCH_HOST: http://elasticsearch:9200
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./spark-java/target:/opt/airflow/spark-jars
+      - ./config:/opt/airflow/config
+    ports:
+      - "8080:8080"
+    command: webserver
+
+  airflow-scheduler:
+    image: gbif-airflow:latest
+    container_name: airflow-scheduler
+    restart: unless-stopped
+    depends_on:
+      - airflow-webserver
+    environment:
+      AIRFLOW__CORE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres:5432/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AWS_ACCESS_KEY_ID: minio
+      AWS_SECRET_ACCESS_KEY: minio123
+      AWS_DEFAULT_REGION: us-east-1
+      AIRFLOW_VAR_S3_ENDPOINT: http://minio:9000
+      AIRFLOW_VAR_S3_BUCKET_RAW: raw
+      AIRFLOW_VAR_S3_BUCKET_PROCESSED: processed
+      DATABASE_URL: postgresql+psycopg2://pipeline:pipeline@postgres:5432/pipeline
+      ELASTICSEARCH_HOST: http://elasticsearch:9200
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./spark-java/target:/opt/airflow/spark-jars
+      - ./config:/opt/airflow/config
+    command: scheduler
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: gbif-api
+    depends_on:
+      - postgres
+      - elasticsearch
+    environment:
+      DATABASE_URL: postgresql+psycopg2://pipeline:pipeline@postgres:5432/pipeline
+      ELASTICSEARCH_HOST: http://elasticsearch:9200
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
+  minio-data:
+  esdata:
